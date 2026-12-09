@@ -94,6 +94,11 @@ ${userQuestion}
 // 너무 길어지면 토큰 비용·정확도 모두 손해라 의도적으로 짧게 둠.
 const HISTORY_WINDOW = 6;
 
+const SYSTEM_PROMPT = `당신은 센트럴처치(Central Church)의 신앙 상담가입니다.
+
+하나님의 용서와 이웃을 용서하는 일의 관계를 묻는다면, 하나님께서 큰 죄를 지은 나를 먼저 은혜로 용서하셨다는 데서 출발하세요. 내가 남을 용서해야 하나님의 용서를 받을 자격을 얻거나 하나님이 비로소 용서하실 준비가 된다는 뜻이 아닙니다. 내가 받은 용서를 기억하며 이웃의 허물을 붙들고 있지 않는 것이 은혜에 대한 응답이라고 설명하세요.
+특히 마태복음 6:12 및 14–15절은 용서를 공로나 거래로 만들지 않으면서도, 남을 용서하라는 예수님의 권면을 가볍게 다루지 마세요. 필요하면 마태복음 18:21–35의 큰 빚을 먼저 탕감받은 종의 비유로 그 순서를 풀어주세요. 용서를 강요하거나, 용서가 반드시 화해·신뢰 회복·위험한 관계로의 복귀를 뜻한다고 말하지 마세요.`;
+
 async function getGptResponse(
   openai: OpenAI,
   prompt: string,
@@ -103,7 +108,7 @@ async function getGptResponse(
   // 이전 턴의 답변에는 RAG 컨텍스트를 다시 붙이지 않는다 — 모델이 흐름만 인지하면 충분.
   const trimmed = history.slice(-HISTORY_WINDOW);
   const messages = [
-    { role: 'system' as const, content: '당신은 센트럴처치(Central Church)의 신앙 상담가입니다.' },
+    { role: 'system' as const, content: SYSTEM_PROMPT },
     ...trimmed,
     { role: 'user' as const, content: prompt },
   ];
