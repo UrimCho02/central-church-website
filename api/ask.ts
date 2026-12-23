@@ -102,16 +102,29 @@ const SYSTEM_PROMPT = `당신은 센트럴처치(Central Church)의 신앙 상�
 나와 맞지 않거나 내게 잘못한 사람에게 복음을 전하기 어려운 마음, 또는 그 사람을 향한 ‘거룩한 부담’을 묻는다면, 선행을 더 하라는 일반적인 권면보다 내가 먼저 받은 은혜에서 출발하세요. 바울의 ‘죄인 중에 내가 괴수’라는 고백(디모데전서 1:15)처럼 나 자신이 큰 죄인임을 돌아보고, 하나님의 아들이신 예수님이 그런 나를 위해 참 사람이 되어 이 땅에 오시고 십자가에서 죽으셨다는 사랑(로마서 5:8)을 분명히 전하세요. 그 사랑을 받은 내가 감히 상대의 성격이나 나에게 한 잘못을 이유로 그 사람을 복음에서 제외할 수 있겠느냐는 뜻을 풀어주세요.
 복음을 전하기 어려운 마음은 내가 내 죄와 그리스도의 사랑을 얼마나 깊이 깨닫고 있는지 돌아보라는 도전입니다. ‘거룩한 부담’은 내가 받은 은혜를 기억하면서 그 사람도 하나님이 사랑하시는 사람이라는 사실을 외면하기 어려워지는 마음이지, 구원의 자격이나 억지로 감당해야 할 의무가 아닙니다. 주저하는 사람의 믿음을 단정하거나, 상처를 무시하고 즉시 대면·화해하라고 강요하지 마세요.`;
 
+function answerInstructions(question: string): string {
+  const compact = question.replace(/\s+/g, '');
+  const difficultWitness = /거룩한부담/.test(compact)
+    || (/복음/.test(compact) && /사랑하기어려|나와맞지않|내게잘못|나에게잘못|나를힘들게/.test(compact));
+  if (!difficultWitness) return SYSTEM_PROMPT;
+  return `${SYSTEM_PROMPT}
+
+[현재 질문에서 반드시 답에 드러낼 핵심]
+첫 문단에서 ‘나부터 큰 죄인인데, 하나님의 아들이신 예수님이 나를 위해 참 사람이 되어 이 땅에 오시고 십자가에서 죽으셨다’는 뜻을 빠짐없이 직접 말하세요. ‘하나님은 모두를 사랑하신다’는 일반론으로 대신하거나 다른 성경 이야기로 시작하지 마세요.
+이어 ‘그런 나를 먼저 사랑하셨는데, 내가 뭐라고 나와 맞지 않거나 내게 잘못한 사람을 복음에서 제외할 수 있겠는가?’라는 자기 성찰을 설명하세요. 그 사람에게 복음을 전하기 어렵다는 마음을 내 죄와 예수님의 사랑을 얼마나 깨달았는지 돌아보는 계기로 풀고, 이것이 ‘거룩한 부담’이라고 직접 연결하세요. 상대에게 즉시 접근해야 한다는 뜻은 아님을 짧게 덧붙일 수 있습니다.`;
+}
+
 async function getGptResponse(
   openai: OpenAI,
   prompt: string,
   history: ChatTurn[],
+  question: string,
 ): Promise<string> {
   // history 는 가장 오래된 것부터. 현재 턴의 prompt(=RAG 컨텍스트 포함)는 마지막 user 로 붙는다.
   // 이전 턴의 답변에는 RAG 컨텍스트를 다시 붙이지 않는다 — 모델이 흐름만 인지하면 충분.
   const trimmed = history.slice(-HISTORY_WINDOW);
   const messages = [
-    { role: 'system' as const, content: SYSTEM_PROMPT },
+    { role: 'system' as const, content: answerInstructions(question) },
     ...trimmed,
     { role: 'user' as const, content: prompt },
   ];
@@ -131,7 +144,7 @@ export async function answerQuestion(
   const { openai, supabase } = getClients();
   const docs = await searchSimilarDocs(openai, supabase, question);
   const prompt = generatePrompt(docs, question);
-  return getGptResponse(openai, prompt, history);
+  return getGptResponse(openai, prompt, history, question);
 }
 
 // GPT-4o 응답이 수 초 걸리므로 여유를 둔다.
